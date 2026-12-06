@@ -1,0 +1,11 @@
+build*/
+out/
+.vs/
+.vscode/
+CMakeUserPresets.json
+virtos_root/
+*.exe
+*.obj
+*.o
+*.pdb
+*.ilk
