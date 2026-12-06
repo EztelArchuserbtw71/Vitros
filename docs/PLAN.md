@@ -50,6 +50,7 @@
 - **Editor:** plain text appends a line. `:a <text>` also appends, `:e <n>` asks for new text, `:d <n>` deletes, `:w` saves atomically, `:q` warns once if there are unsaved changes.
 - **Limits:** input lines are at most 1024 characters, paths 512, URLs 2048, 64 arguments, `cat`/`edit` files 1 MB, and the editor 10,000 lines.
 - **Links and junctions are refused.** Any path that goes through a symlink or junction inside the sandbox is denied. `cp`, `rm -r` and `userdel` also refuse any folder tree that contains one. MinGW's `std::filesystem` doesn't treat junctions as links, so without this check `rm -r` would delete files outside the sandbox (found in Phase 4 testing; the self-test now covers it).
+- **Data files can be hand-edited.** `users.dat` and `packages.dat` accept Windows (CRLF) line endings and skip malformed lines. `packages.dat` entries for unknown programs or users are dropped, and `pkg` is restored if it's missing.
 - Skipped optional items: `history`, `tree`, `system/config`.
 
 ## Phases

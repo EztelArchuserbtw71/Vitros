@@ -66,7 +66,12 @@ fs::path FileSystem::Resolve(const std::string& input) const {
         rest = rest.size() > 2 ? rest.substr(2) : "";
     }
 
-    fs::path rel = fs::u8path(rest);
+    fs::path rel;
+    try {
+        rel = fs::u8path(rest);
+    } catch (const std::exception&) {  // bytes that aren't valid UTF-8 (only possible with piped input)
+        throw FileSystemException("invalid characters in path");
+    }
     if (rel.has_root_name() || rel.has_root_directory())
         throw PermissionDeniedException("permission denied: host paths are not allowed");
     for (const auto& part : rel)

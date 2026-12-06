@@ -9,6 +9,7 @@
 #include "core/Shell.h"
 #include "fs/FileSystem.h"
 #include "platform/Crypto.h"
+#include "programs/PackageManager.h"
 #include "users/UserManager.h"
 
 namespace fs = std::filesystem;
@@ -86,6 +87,19 @@ int main() {
     fs::remove(link);  // removes only the junction itself
     CHECK(fs::exists(canary / "precious.txt"));
     fs::remove_all(canary);
+
+    // Data files edited by hand: Windows line endings, junk lines, and no "pkg" line (used to crash boot).
+    fs::path users = root / "users.dat", packages = root / "packages.dat";
+    std::ofstream(users, std::ios::binary) << "bob|1000|0|/home/bob|" << Crypto::HashPassword("pw12") << "\r\n";
+    std::ofstream(packages, std::ios::binary) << "snake,bob\r\njunk\r\nedit,ghost\r\nclock,BOB\r\n";
+    UserManager::Instance().Load(users);
+    CHECK(UserManager::Instance().Authenticate("bob", "pw12"));
+    CHECK(!Throws<std::exception>([&] { PackageManager::Instance().Load(packages); }));
+    const User& bob = UserManager::Instance().Get("bob");
+    CHECK(PackageManager::Instance().IsInstalledFor("pkg", bob) &&
+          PackageManager::Instance().IsInstalledFor("snake", bob));
+    CHECK(!PackageManager::Instance().IsInstalledFor("edit", bob) &&
+          !PackageManager::Instance().IsInstalledFor("clock", bob));
     fs::remove_all(root);
 
     std::cout << (failures ? "selftest FAILED\n" : "selftest passed\n");

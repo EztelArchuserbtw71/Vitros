@@ -17,7 +17,18 @@ void DownloadFile(const std::string& url, const std::filesystem::path& dest) {
     if (SUCCEEDED(init)) CoUninitialize();
     if (FAILED(hr)) {
         std::ostringstream msg;
-        msg << "download failed (HRESULT 0x" << std::hex << static_cast<unsigned long>(hr) << ")";
+        msg << "download failed: ";
+        switch (hr) {  // the common urlmon errors, in words a user can act on
+            case INET_E_RESOURCE_NOT_FOUND:
+                msg << "could not reach the server (check the address and your internet)";
+                break;
+            case INET_E_OBJECT_NOT_FOUND: msg << "the server has no such file (404)"; break;
+            case INET_E_CONNECTION_TIMEOUT: msg << "the server took too long to answer"; break;
+            case INET_E_SECURITY_PROBLEM:
+            case INET_E_INVALID_CERTIFICATE: msg << "secure connection failed (bad or expired certificate)"; break;
+            case E_ACCESSDENIED: msg << "access denied"; break;
+            default: msg << "error 0x" << std::hex << static_cast<unsigned long>(hr);
+        }
         throw NetworkException(msg.str());
     }
 }

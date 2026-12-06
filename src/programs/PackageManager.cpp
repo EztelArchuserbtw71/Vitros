@@ -5,6 +5,7 @@
 #include <sstream>
 
 #include "core/Exceptions.h"
+#include "core/StringUtil.h"
 #include "fs/FileSystem.h"
 #include "users/User.h"
 #include "users/UserManager.h"
@@ -38,13 +39,19 @@ bool PackageManager::IsKnown(const std::string& program) const {
 void PackageManager::Load(const std::filesystem::path& path) {
     file = path;
     entries.clear();
-    std::ifstream in(file);
-    std::string line;
-    while (std::getline(in, line)) {
-        auto comma = line.find(',');
-        if (comma == std::string::npos) continue;
-        Entry e{line.substr(0, comma), line.substr(comma + 1)};
-        if (IsKnown(e.program) && (e.owner == kGlobal || UserManager::IsValidUserName(e.owner))) entries.push_back(e);
+    {
+        std::ifstream in(file);  // scoped: Windows can't replace the file below while it is still open
+        std::string line;
+        while (std::getline(in, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();  // edited in Notepad
+            auto comma = line.find(',');
+            if (comma == std::string::npos) continue;
+            Entry e{line.substr(0, comma), line.substr(comma + 1)};
+            // Users are loaded first (System::Boot), so we can drop entries for unknown users.
+            bool knownOwner =
+                e.owner == kGlobal || (e.owner == ToLower(e.owner) && UserManager::Instance().Exists(e.owner));
+            if (IsKnown(e.program) && knownOwner) entries.push_back(e);
+        }
     }
     // The package manager is the first program, installed for everyone on first boot.
     if (!IsGlobal("pkg")) {

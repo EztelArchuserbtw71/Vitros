@@ -77,12 +77,16 @@ void Snake::OnUpdate() {
 
     Cell head{body.front().first + dx, body.front().second + dy};
     bool eating = head == food;
-    if (!eating) body.pop_back();  // the tail moves away first, so chasing your tail is legal
-    if (head.first < 0 || head.first >= kWidth || head.second < 0 || head.second >= kHeight || Occupied(head)) {
+    bool hitWall = head.first < 0 || head.first >= kWidth || head.second < 0 || head.second >= kHeight;
+    // The tail moves away this tick (unless we eat), so moving onto it is legal: chasing your tail is fine.
+    auto bodyEnd = eating ? body.end() : body.end() - 1;
+    bool hitSelf = std::find(body.begin(), bodyEnd, head) != bodyEnd;
+    if (hitWall || hitSelf) {  // check before moving, so the game-over screen shows the whole snake
         gameOver = true;
         gameOverAt = std::chrono::steady_clock::now();
         return;
     }
+    if (!eating) body.pop_back();
     body.push_front(head);
     if (eating) {
         score += 10;

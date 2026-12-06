@@ -73,6 +73,7 @@ void TextEditor::Handle(const std::string& cmd) {
             throw InvalidCommandException("no such line: " + text);
         return n - 1;
     };
+    if (cmd == ":e" || cmd == ":d") throw InvalidCommandException("usage: " + cmd + " <line number>");
 
     if (cmd == ":w") {
         std::ostringstream out;

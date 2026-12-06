@@ -51,6 +51,7 @@ void UserManager::Load(const std::filesystem::path& path) {
     std::ifstream in(file);
     std::string line;
     while (std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();  // edited in Notepad: \r would break the hash
         auto f = Split(line, '|');
         if (f.size() != 5 || !IsValidUserName(f[0]) || f[0] != ToLower(f[0]) || Exists(f[0]))
             continue;  // skip corrupt lines
