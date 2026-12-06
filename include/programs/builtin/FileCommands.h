@@ -11,6 +11,10 @@ class CdCommand : public BaseProgram {
 public:
     void Run(const Args& args) override;
 };
+class TreeCommand : public BaseProgram {
+public:
+    void Run(const Args& args) override;
+};
 class LsCommand : public BaseProgram {
 public:
     void Run(const Args& args) override;

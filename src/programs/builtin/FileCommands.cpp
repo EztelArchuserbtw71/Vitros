@@ -2,6 +2,7 @@
 
 #include <iostream>
 
+#include "core/StringUtil.h"
 #include "fs/FileSystem.h"
 
 void PwdCommand::Run(const Args& args) {
@@ -19,6 +20,11 @@ void LsCommand::Run(const Args& args) {
     for (const auto& name : FileSystem::Instance().List(args.empty() ? "" : args[0])) std::cout << name << '\n';
 }
 
+void TreeCommand::Run(const Args& args) {
+    ExpectArgs(args, 0, 1, "tree [path]");
+    for (const auto& line : FileSystem::Instance().Tree(args.empty() ? "" : args[0])) std::cout << line << '\n';
+}
+
 void MkdirCommand::Run(const Args& args) {
     ExpectArgs(args, 1, 1, "mkdir <dir>");
     FileSystem::Instance().MakeDir(args[0]);
@@ -32,7 +38,7 @@ void TouchCommand::Run(const Args& args) {
 void CatCommand::Run(const Args& args) {
     ExpectArgs(args, 1, 1, "cat <file>");
     std::string text = FileSystem::Instance().ReadText(args[0]);
-    std::cout << text;
+    std::cout << Printable(text);  // never let file bytes drive the terminal
     if (!text.empty() && text.back() != '\n') std::cout << '\n';
 }
 

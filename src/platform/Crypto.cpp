@@ -10,7 +10,7 @@
 
 namespace {
 std::string ToHex(const unsigned char* data, std::size_t size) {
-    static const char digits[] = "0123456789abcdef";
+    static const std::string digits = "0123456789abcdef";
     std::string hex;
     hex.reserve(size * 2);
     for (std::size_t i = 0; i < size; ++i) {

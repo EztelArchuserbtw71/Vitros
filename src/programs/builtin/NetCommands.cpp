@@ -8,6 +8,7 @@
 
 #include "core/StringUtil.h"
 #include "fs/FileSystem.h"
+#include "platform/Console.h"
 #include "platform/Net.h"
 
 namespace fs = std::filesystem;
@@ -26,27 +27,43 @@ void DownloadCommand::Run(const Args& args) {
     if (fs::is_directory(dest)) throw FileSystemException("destination is a directory: " + args[1]);
     if (!fs::is_directory(dest.parent_path())) throw FileSystemException("no such directory for: " + args[1]);
 
-    // Worker thread downloads; this thread shows a spinner. Exceptions cross back via exception_ptr.
+    // Download into "<name>.part" and rename only on success: a failed or cancelled download
+    // then never leaves half a file behind, or destroys a file that was already there.
+    fs::path part = dest;
+    part += ".part";
+
+    // Worker thread downloads; this thread shows progress and watches for Ctrl+C.
+    // Exceptions cross back via exception_ptr.
+    Net::Progress progress;
     std::atomic<bool> done{false};
     std::exception_ptr error;
     std::thread worker([&] {
         try {
-            Net::DownloadFile(url, dest);
+            Net::DownloadFile(url, part, progress);
         } catch (...) {
             error = std::current_exception();
         }
         done = true;
     });
 
-    const char spinner[] = {'|', '/', '-', '\\'};
+    const std::string spinner = "|/-\\";
     for (int i = 0; !done; ++i) {
-        std::cout << "\rDownloading... " << spinner[i % 4] << std::flush;
+        if (Console::ConsumeInterrupt()) progress.cancel = true;  // the worker stops at its next progress report
+        unsigned long long got = progress.received / 1024, total = progress.total / 1024;
+        std::cout << "\rDownloading " << spinner[i % 4] << ' ' << got << " KB";
+        if (total > 0) std::cout << " of " << total << " KB (" << got * 100 / total << "%)";
+        std::cout << "  (Ctrl+C to cancel)   " << std::flush;
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     worker.join();
-    std::cout << "\r                 \r";
-    if (error) std::rethrow_exception(error);
+    std::cout << "\r\x1b[K";  // erase the progress line
     // urlmon can report success without writing the file, so check for ourselves.
-    if (!fs::is_regular_file(dest)) throw NetworkException("download failed: the file could not be saved");
+    if (error || !fs::is_regular_file(part)) {
+        std::error_code ignored;
+        fs::remove(part, ignored);
+        if (error) std::rethrow_exception(error);
+        throw NetworkException("download failed: the file could not be saved");
+    }
+    fs::rename(part, dest);
     std::cout << "Saved " << FileSystem::Instance().ToVirtual(dest) << " (" << fs::file_size(dest) << " bytes)\n";
 }

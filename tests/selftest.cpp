@@ -7,6 +7,7 @@
 
 #include "core/Exceptions.h"
 #include "core/Shell.h"
+#include "core/StringUtil.h"
 #include "fs/FileSystem.h"
 #include "platform/Crypto.h"
 #include "programs/PackageManager.h"
@@ -46,6 +47,12 @@ int main() {
     auto t = Shell::Tokenize(R"(cp "my file.txt"  dest "")");
     CHECK(t.size() == 4 && t[1] == "my file.txt" && t[2] == "dest" && t[3].empty());
     CHECK(Throws<InvalidCommandException>([] { Shell::Tokenize("cat \"oops"); }));
+
+    // Escape codes from file contents must not reach the terminal; text, tabs and newlines must.
+    CHECK(Printable("a\x1b[2Jb\x07") == "a?[2Jb?");
+    CHECK(Printable("x\ty\r\nz\n") == "x\ty\r\nz\n");
+    CHECK(Printable("lone\rcr") == "lone?cr");
+    CHECK(Printable("caf\xC3\xA9") == "caf\xC3\xA9");  // UTF-8 untouched
 
     CHECK(UserManager::IsValidUserName("bob_1"));
     CHECK(!UserManager::IsValidUserName("ab"));

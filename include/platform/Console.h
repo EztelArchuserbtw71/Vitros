@@ -3,6 +3,7 @@
 #include <string>
 
 // Platform layer: every Win32 console call lives in Console.cpp.
+// Demonstrates: Abstraction (the rest of VIRTOS reads lines and keys without knowing any Win32 API).
 namespace Console {
 void Init();  // ANSI colors/cursor codes, UTF-8 output, Ctrl+C handler
 void Clear();

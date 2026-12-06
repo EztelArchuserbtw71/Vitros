@@ -1,7 +1,8 @@
 #include "programs/apps/Status.h"
 
-#include <cstdio>
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 
 #include "core/System.h"
 #include "platform/Console.h"
@@ -28,8 +29,9 @@ void Status::OnRender() {
     const User& user = sys.CurrentUser();
     auto mem = SysInfo::MemoryInfo();
     long long up = sys.UptimeSeconds();
-    char uptime[32];
-    std::snprintf(uptime, sizeof(uptime), "%02lld:%02lld:%02lld", up / 3600, (up / 60) % 60, up % 60);
+    std::ostringstream uptime;
+    uptime << std::setfill('0') << std::setw(2) << up / 3600 << ':' << std::setw(2) << (up / 60) % 60 << ':'
+           << std::setw(2) << up % 60;
 
     std::string programs;
     for (const auto& p : PackageManager::Instance().InstalledFor(user)) programs += p + " ";
@@ -41,7 +43,7 @@ void Status::OnRender() {
               << "CPU       : " << cpuName << '\n'
               << "Cores     : " << SysInfo::LogicalCores() << " logical\n"
               << "Memory    : " << mem.availableMB << " MB free / " << mem.totalMB << " MB total\n"
-              << "Uptime    : " << uptime << '\n'
+              << "Uptime    : " << uptime.str() << '\n'
               << "User      : " << user.GetUserName() << " (" << user.Role() << ")\n"
               << "Users     : " << UserManager::Instance().All().size() << '\n'
               << "Programs  : " << programs << '\n';

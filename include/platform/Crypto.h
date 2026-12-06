@@ -3,6 +3,7 @@
 #include <string>
 
 // Platform layer: hashing and randomness come from Windows CNG (bcrypt), never hand-rolled.
+// Demonstrates: Abstraction (callers just hash and verify; the CNG handles stay hidden in Crypto.cpp).
 namespace Crypto {
 std::string RandomHex(std::size_t bytes);
 std::string Sha256Hex(const std::string& data);

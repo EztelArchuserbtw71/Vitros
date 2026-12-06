@@ -14,7 +14,7 @@ file(GLOB_RECURSE VIRTOS_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 add_library(virtos_core STATIC ${VIRTOS_SOURCES})
 target_include_directories(virtos_core PUBLIC include)
 target_compile_definitions(virtos_core PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00)  # Windows 10+ (BCryptHash)
-target_link_libraries(virtos_core PUBLIC bcrypt urlmon ole32 advapi32)
+target_link_libraries(virtos_core PUBLIC bcrypt urlmon ole32 uuid advapi32)
 
 if(MSVC)
     target_compile_options(virtos_core PUBLIC /W4 /permissive- /utf-8 /EHsc)

@@ -5,6 +5,7 @@
 #include <iostream>
 #include <sstream>
 
+#include "core/StringUtil.h"
 #include "fs/FileSystem.h"
 #include "platform/Console.h"
 
@@ -34,7 +35,7 @@ void TextEditor::OnRender() {
     std::cout << "VIRTOS edit: " << fileName << (dirty ? "  [modified]" : "") << "\n"
               << "----------------------------------------\n";
     for (std::size_t i = 0; i < lines.size(); ++i)
-        std::cout << std::right << std::setw(4) << (i + 1) << " | " << lines[i] << '\n';
+        std::cout << std::right << std::setw(4) << (i + 1) << " | " << Printable(lines[i]) << '\n';
     std::cout << "----------------------------------------\n"
               << "text = append line   :a <text>  :e <n>  :d <n>  :w save  :q quit\n";
     if (!message.empty()) std::cout << message << '\n';

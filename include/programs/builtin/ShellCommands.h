@@ -14,6 +14,15 @@ private:
     const Shell& shell;
 };
 
+class HistoryCommand : public BaseProgram {
+public:
+    explicit HistoryCommand(const Shell& shell) : shell(shell) {}
+    void Run(const Args& args) override;
+
+private:
+    const Shell& shell;
+};
+
 class ClearCommand : public BaseProgram {
 public:
     void Run(const Args& args) override;

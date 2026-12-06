@@ -86,7 +86,7 @@ void ShowCursor(bool visible) {
 bool ReadLine(const std::string& prompt, std::string& out, std::size_t maxLen) {
     std::cout << prompt << std::flush;
     out.clear();
-    g_interrupt = false;  // only a Ctrl+C pressed during this read should cancel it
+    g_interrupt = false;  // a stale Ctrl+C from before this prompt must not affect later programs
     bool tooLong = false;
     if (StdinIsConsole()) {
         static int consecutiveFailures = 0;
@@ -103,8 +103,10 @@ bool ReadLine(const std::string& prompt, std::string& out, std::size_t maxLen) {
         if (!std::getline(std::cin, out)) return false;  // piped input ran out
         if (!out.empty() && out.back() == '\r') out.pop_back();
     }
-    // Ctrl+C while typing (handler fired, or a raw ^C landed in the line), or Ctrl+Z: drop the line.
-    if (g_interrupt.exchange(false) || out.find('\x03') != std::string::npos || out.find('\x1a') != std::string::npos) {
+    // A real Ctrl+C aborts the read (handled above). If a raw ^C or Ctrl+Z still lands in the line, drop it.
+    // Don't drop it just because the handler fired: a signal from elsewhere would eat the next command.
+    g_interrupt = false;
+    if (out.find('\x03') != std::string::npos || out.find('\x1a') != std::string::npos) {
         out.clear();
         return true;
     }

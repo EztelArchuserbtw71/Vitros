@@ -2,7 +2,9 @@
 
 #include <cmath>
 #include <ctime>
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 
 #include "platform/Console.h"
 
@@ -37,22 +39,19 @@ void Clock::OnRender() {
     if (useOffset) {
         std::time_t shifted = now + static_cast<std::time_t>(std::lround(offsetHours * 3600));
         gmtime_s(&t, &shifted);
-        char label[24];
-        std::snprintf(label, sizeof(label), "UTC%+g", offsetHours);
-        zone = label;
+        std::ostringstream label;
+        label << "UTC" << std::showpos << offsetHours;
+        zone = label.str();
     } else {
         localtime_s(&t, &now);
     }
-    char date[64], clock[16];
-    std::strftime(date, sizeof(date), "%A, %d %B %Y", &t);
-    std::strftime(clock, sizeof(clock), "%H:%M:%S", &t);
 
     Console::MoveCursor(0, 0);
     std::cout << "\n    +----------------------------------+\n"
               << "    |  VIRTOS Clock                    |\n"
               << "    +----------------------------------+\n\n"
-              << "         " << clock << "   (" << zone << ")\n\n"
-              << "         " << date << "\n\n"
+              << "         " << std::put_time(&t, "%H:%M:%S") << "   (" << zone << ")\n\n"
+              << "         " << std::put_time(&t, "%A, %d %B %Y") << "\n\n"
               << "    press any key to exit\n";
     Console::ClearToEnd();
 }

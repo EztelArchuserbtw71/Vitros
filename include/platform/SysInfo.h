@@ -3,6 +3,7 @@
 #include <string>
 
 // Platform layer: host machine information (Win32 APIs + registry).
+// Demonstrates: Abstraction (Status asks for "CPU name"; the registry lookup stays hidden).
 namespace SysInfo {
 std::filesystem::path ExecutableDir();
 std::string OsVersion();

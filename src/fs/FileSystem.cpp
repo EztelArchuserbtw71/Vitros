@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <sstream>
 
@@ -159,6 +160,45 @@ std::vector<std::string> FileSystem::List(const std::string& input) const {
         names.push_back(entry.path().filename().u8string() + (entry.is_directory() ? "/" : ""));
     std::sort(names.begin(), names.end());
     return names;
+}
+
+std::vector<std::string> FileSystem::Tree(const std::string& input) const {
+    constexpr std::size_t kMaxLines = 500;
+    constexpr int kMaxDepth = 12;
+    fs::path start = ResolveRead(input.empty() ? "." : input);
+    if (!fs::exists(start)) throw FileSystemException("no such file or directory: " + input);
+    if (!fs::is_directory(start)) throw FileSystemException("not a directory: " + input);
+
+    std::vector<std::string> lines{input.empty() ? "." : input};
+    std::function<void(const fs::path&, const std::string&, int)> walk = [&](const fs::path& dir,
+                                                                             const std::string& indent, int depth) {
+        std::vector<fs::directory_entry> entries(fs::directory_iterator(dir), fs::directory_iterator{});
+        std::sort(entries.begin(), entries.end(),
+                  [](const auto& a, const auto& b) { return a.path().filename() < b.path().filename(); });
+        for (std::size_t i = 0; i < entries.size(); ++i) {
+            if (lines.size() >= kMaxLines) {
+                lines.push_back(indent + "... (stopped after " + std::to_string(kMaxLines) + " entries)");
+                return;
+            }
+            const fs::path& p = entries[i].path();
+            bool last = i + 1 == entries.size();
+            bool link = SysInfo::IsLinkOrJunction(p);  // listed, never followed: it could lead outside
+            bool isDir = !link && entries[i].is_directory();
+            bool allowed = true;
+            if (isDir) {
+                try {
+                    CheckAccess(p, false);  // same rules as ls: no peeking into other homes or /system
+                } catch (const PermissionDeniedException&) {
+                    allowed = false;
+                }
+            }
+            lines.push_back(indent + (last ? "└── " : "├── ") + p.filename().u8string() + (isDir ? "/" : "") +
+                            (link ? "  (link, not followed)" : "") + (allowed ? "" : "  (permission denied)"));
+            if (isDir && allowed && depth < kMaxDepth) walk(p, indent + (last ? "    " : "│   "), depth + 1);
+        }
+    };
+    walk(start, "", 1);
+    return lines;
 }
 
 void FileSystem::MakeDir(const std::string& input) {

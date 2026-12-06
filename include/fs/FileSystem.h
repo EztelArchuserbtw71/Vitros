@@ -30,6 +30,7 @@ public:
     void ChangeDir(const std::string& input);
 
     std::vector<std::string> List(const std::string& input) const;
+    std::vector<std::string> Tree(const std::string& input) const;  // one line per entry, already drawn
     void MakeDir(const std::string& input);
     void Touch(const std::string& input);
     std::string ReadText(const std::string& input) const;

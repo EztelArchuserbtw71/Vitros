@@ -21,10 +21,13 @@
 
 namespace {
 constexpr std::size_t kMaxTokens = 64;
-}
+constexpr std::size_t kMaxHistory = 100;
+}  // namespace
 
 Shell::Shell() {
     registry["help"] = Entry{[this] { return std::make_unique<HelpCommand>(*this); }, "list commands", false, false};
+    registry["history"] =
+        Entry{[this] { return std::make_unique<HistoryCommand>(*this); }, "commands typed this session", false, false};
     Add<ClearCommand>("clear", "clear the screen");
     Add<WhoamiCommand>("whoami", "show the current user");
     Add<LogoutCommand>("logout", "end the session, back to login");
@@ -35,6 +38,7 @@ Shell::Shell() {
     Add<PwdCommand>("pwd", "print working directory");
     Add<CdCommand>("cd", "cd [dir]  change directory (no arg = home)");
     Add<LsCommand>("ls", "ls [path]  list a directory");
+    Add<TreeCommand>("tree", "tree [path]  show folders as a tree");
     Add<MkdirCommand>("mkdir", "mkdir <dir>");
     Add<TouchCommand>("touch", "touch <file>  create or update a file");
     Add<CatCommand>("cat", "cat <file>  print a file");
@@ -106,6 +110,7 @@ void Shell::Execute(const std::string& line) {
 void Shell::Run() {
     auto& sys = System::Instance();
     std::cout << "\nWelcome to VIRTOS, " << sys.CurrentUser().GetUserName() << ". Type 'help' for commands.\n\n";
+    history.clear();  // a new login must not see the previous user's commands
     while (sys.IsLoggedIn() && !sys.IsShuttingDown()) {
         // The shell boundary: no error from a command may escape and crash VIRTOS.
         try {
@@ -113,6 +118,10 @@ void Shell::Run() {
             if (!Console::ReadLine(Prompt(), line)) {
                 sys.Shutdown();  // input ended (e.g. piped script finished)
                 break;
+            }
+            if (line.find_first_not_of(" \t") != std::string::npos) {
+                if (history.size() == kMaxHistory) history.erase(history.begin());
+                history.push_back(line);
             }
             Execute(line);
         } catch (const VirtosException& e) {

@@ -34,6 +34,13 @@ void HelpCommand::Run(const Args& args) {
     print(programs);
 }
 
+void HistoryCommand::Run(const Args& args) {
+    ExpectArgs(args, 0, 0, "history");
+    const auto& lines = shell.History();
+    for (std::size_t i = 0; i < lines.size(); ++i)
+        std::cout << std::right << std::setw(4) << i + 1 << "  " << lines[i] << '\n';
+}
+
 void ClearCommand::Run(const Args& args) {
     ExpectArgs(args, 0, 0, "clear");
     Console::Clear();

@@ -23,6 +23,7 @@ public:
     void Run();  // "wait for command" loop until logout or shutdown
     void Execute(const std::string& line);
     const std::unordered_map<std::string, Entry>& Commands() const { return registry; }
+    const std::vector<std::string>& History() const { return history; }
 
     // Splits on whitespace; "double quotes" keep spaces together. Throws on an unterminated quote.
     static std::vector<std::string> Tokenize(const std::string& line);
@@ -35,4 +36,5 @@ private:
     std::string Prompt() const;
 
     std::unordered_map<std::string, Entry> registry;
+    std::vector<std::string> history;  // this session only: cleared at each login
 };
