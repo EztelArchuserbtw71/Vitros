@@ -24,6 +24,7 @@ void DownloadCommand::Run(const Args& args) {
 
     fs::path dest = FileSystem::Instance().ResolveWrite(args[1]);  // sandbox + permission check
     if (fs::is_directory(dest)) throw FileSystemException("destination is a directory: " + args[1]);
+    if (!fs::is_directory(dest.parent_path())) throw FileSystemException("no such directory for: " + args[1]);
 
     // Worker thread downloads; this thread shows a spinner. Exceptions cross back via exception_ptr.
     std::atomic<bool> done{false};
@@ -45,5 +46,7 @@ void DownloadCommand::Run(const Args& args) {
     worker.join();
     std::cout << "\r                 \r";
     if (error) std::rethrow_exception(error);
+    // urlmon can report success without writing the file, so check for ourselves.
+    if (!fs::is_regular_file(dest)) throw NetworkException("download failed: the file could not be saved");
     std::cout << "Saved " << FileSystem::Instance().ToVirtual(dest) << " (" << fs::file_size(dest) << " bytes)\n";
 }
