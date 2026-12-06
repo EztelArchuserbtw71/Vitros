@@ -88,11 +88,85 @@ Anything that resolves outside `virtos_root/` (`..\..\..`, `C:\Windows`, links) 
 - All input is length-limited and uses `std::string`, never raw `char[]` buffers.
 - `users.dat`, `packages.dat` and saved editor files are written to a temp file and then renamed, so a crash never leaves them half-written.
 
-## Layout
+## Class diagram
+```mermaid
+classDiagram
+    class User {
+        -bool isRoot
+        -string userName
+        -string pass
+        -int userID
+        -string homeDir
+        +IsRoot() bool
+        +GetUserName() string
+        +Role() string
+    }
+    class RootUser {
+        +IsPasswordProtected() bool
+        +Role() string
+    }
+    class BaseProgram {
+        <<abstract>>
+        -int processID
+        -string processName
+        +Run(args)*
+    }
+    class PredefinedProgram {
+        <<abstract>>
+        +Run(args)
+        +OnUpdate()*
+        +OnRender()*
+    }
+    User <|-- RootUser
+    BaseProgram <|-- PredefinedProgram
+    BaseProgram <|-- LsCommand
+    BaseProgram <|-- LogoutCommand
+    BaseProgram <|-- PkgCommand
+    BaseProgram <|-- DownloadCommand
+    PredefinedProgram <|-- TextEditor
+    PredefinedProgram <|-- Clock
+    PredefinedProgram <|-- Status
+    PredefinedProgram <|-- Snake
+    Shell o-- BaseProgram : creates and runs
+    UserManager o-- User : owns
 ```
-include/  core/ users/ fs/ programs/{builtin,apps}/ platform/
-src/      mirrors include/
-main.cpp  boot -> first launch -> login loop -> shell
-tests/    selftest.cpp
-docs/     PLAN.md, DEMO.md
+Only a few command classes are shown. The rest follow the same `LsCommand` pattern.
+
+## Program flow
+```mermaid
+flowchart TD
+    A([Start]) --> B[System::Boot]
+    B --> C{First launch?}
+    C -- yes --> D[Create root account]
+    C -- no --> E[Ask credentials]
+    D --> E
+    E --> F{Valid?}
+    F -- no --> G[Not Authorized] --> E
+    F -- yes --> H[VIRTOS home]
+    H --> I[Wait for command]
+    I --> J{Valid?}
+    J -- no --> K[Invalid command] --> I
+    J -- yes --> L[Run process] --> M{Logged out?}
+    M -- no --> I
+    M -- yes --> E
 ```
+
+## Project layout
+```
+VIRTOS/
+├── main.cpp                 boot → first launch → login loop → shell
+├── CMakeLists.txt
+├── include/                 headers (src/ mirrors this tree)
+│   ├── core/                System, Shell, Exceptions
+│   ├── users/               User, RootUser, UserManager
+│   ├── fs/                  FileSystem (sandbox + permissions)
+│   ├── programs/            BaseProgram, PredefinedProgram, PackageManager
+│   │   ├── builtin/         shell, file, user, network and pkg commands
+│   │   └── apps/            TextEditor, Clock, Status, Snake
+│   └── platform/            all Win32 code: Console, Crypto, Net, SysInfo
+├── src/
+├── tests/selftest.cpp
+└── docs/                    PLAN.md, DEMO.md
+```
+
+Code style is set in `.clang-format`. Visual Studio and VS Code apply it on format (Ctrl+K, Ctrl+D in VS).

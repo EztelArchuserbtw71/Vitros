@@ -11,12 +11,12 @@
 
 namespace fs = std::filesystem;
 static int failures = 0;
-#define CHECK(cond)                                                          \
-    do {                                                                     \
-        if (!(cond)) {                                                       \
-            std::cerr << "FAIL line " << __LINE__ << ": " #cond "\n";       \
-            ++failures;                                                      \
-        }                                                                    \
+#define CHECK(cond)                                                   \
+    do {                                                              \
+        if (!(cond)) {                                                \
+            std::cerr << "FAIL line " << __LINE__ << ": " #cond "\n"; \
+            ++failures;                                               \
+        }                                                             \
     } while (0)
 
 template <class E, class F>

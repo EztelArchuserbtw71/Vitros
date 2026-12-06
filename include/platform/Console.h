@@ -17,8 +17,8 @@ bool ReadPassword(const std::string& prompt, std::string& out, std::size_t maxLe
 // Ask twice; throws VirtosException on mismatch, bad length or end of input.
 std::string ReadNewPassword();
 
-bool KeyPressed();   // non-blocking (_kbhit)
-int GetKey();        // blocking (_getch)
+bool KeyPressed();  // non-blocking (_kbhit)
+int GetKey();       // blocking (_getch)
 void FlushKeys();
 bool ConsumeInterrupt();  // true once after Ctrl+C was pressed
 }  // namespace Console

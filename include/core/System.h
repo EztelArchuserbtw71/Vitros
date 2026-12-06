@@ -14,7 +14,7 @@ public:
     System(System&&) = delete;
     System& operator=(System&&) = delete;
 
-    void Boot();                      // create folders, load users and packages
+    void Boot();  // create folders, load users and packages
     void Shutdown() { shuttingDown = true; }
     bool IsShuttingDown() const { return shuttingDown; }
 
@@ -32,7 +32,7 @@ private:
     System() = default;
 
     bool shuttingDown = false;
-    std::string currentUser;          // a name, not a pointer, so it can never dangle
+    std::string currentUser;  // a name, not a pointer, so it can never dangle
     int nextProcessID = 1;
     std::chrono::steady_clock::time_point bootTime = std::chrono::steady_clock::now();
     std::filesystem::path rootDir;

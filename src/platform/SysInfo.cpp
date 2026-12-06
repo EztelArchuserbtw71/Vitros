@@ -31,15 +31,15 @@ std::string OsVersion() {
     info.dwOSVersionInfoSize = sizeof(info);
     rtlGetVersion(&info);
     std::string name = info.dwBuildNumber >= 22000 ? "Windows 11" : "Windows " + std::to_string(info.dwMajorVersion);
-    return name + " (" + std::to_string(info.dwMajorVersion) + "." + std::to_string(info.dwMinorVersion) +
-           ", build " + std::to_string(info.dwBuildNumber) + ")";
+    return name + " (" + std::to_string(info.dwMajorVersion) + "." + std::to_string(info.dwMinorVersion) + ", build " +
+           std::to_string(info.dwBuildNumber) + ")";
 }
 
 std::string CpuName() {
     std::wstring buf(256, L'\0');
     DWORD bytes = static_cast<DWORD>(buf.size() * sizeof(wchar_t));
-    if (RegGetValueW(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0",
-                     L"ProcessorNameString", RRF_RT_REG_SZ, nullptr, buf.data(), &bytes) != ERROR_SUCCESS)
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", L"ProcessorNameString",
+                     RRF_RT_REG_SZ, nullptr, buf.data(), &bytes) != ERROR_SUCCESS)
         return "unknown CPU";
     buf.resize(bytes / sizeof(wchar_t));
     while (!buf.empty() && (buf.back() == L'\0' || buf.back() == L' ')) buf.pop_back();

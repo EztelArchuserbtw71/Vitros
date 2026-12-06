@@ -90,7 +90,8 @@ void PackageManager::Remove(const std::string& program, const User& user) {
     auto it = std::find_if(entries.begin(), entries.end(),
                            [&](const Entry& e) { return e.program == program && e.owner == owner; });
     if (it == entries.end()) {
-        if (IsGlobal(program)) throw PermissionDeniedException("permission denied: " + program + " is global; only root can remove it");
+        if (IsGlobal(program))
+            throw PermissionDeniedException("permission denied: " + program + " is global; only root can remove it");
         throw ProgramNotInstalledException(program + " is not installed");
     }
     entries.erase(it);

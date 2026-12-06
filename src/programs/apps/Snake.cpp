@@ -1,6 +1,7 @@
 #include "programs/apps/Snake.h"
 
 #include <algorithm>
+#include <cctype>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -16,7 +17,9 @@ void Snake::OnStart(const Args& args) {
     Console::ShowCursor(false);
 }
 
-bool Snake::Occupied(const Cell& c) const { return std::find(body.begin(), body.end(), c) != body.end(); }
+bool Snake::Occupied(const Cell& c) const {
+    return std::find(body.begin(), body.end(), c) != body.end();
+}
 
 void Snake::PlaceFood() {
     std::vector<Cell> free;
@@ -32,17 +35,28 @@ void Snake::PlaceFood() {
 }
 
 void Snake::ReadInput() {
+    auto turn = [&](int x, int y) {
+        nextDx = x;
+        nextDy = y;
+    };
     while (Console::KeyPressed()) {
         int key = Console::GetKey();
-        if (key == 0 || key == 224) key = 1000 + Console::GetKey();  // arrow keys arrive as two codes
-        switch (key) {
-            case 'w': case 'W': case 1072: nextDx = 0; nextDy = -1; break;
-            case 's': case 'S': case 1080: nextDx = 0; nextDy = 1; break;
-            case 'a': case 'A': case 1075: nextDx = -1; nextDy = 0; break;
-            case 'd': case 'D': case 1077: nextDx = 1; nextDy = 0; break;
-            case 'q': case 'Q': case 27: Exit(); break;
-            default: break;
-        }
+        bool arrow = key == 0 || key == 224;  // arrow keys arrive as two codes
+        if (arrow)
+            key = Console::GetKey();
+        else
+            key = std::tolower(key);
+
+        if (key == (arrow ? 72 : 'w'))
+            turn(0, -1);
+        else if (key == (arrow ? 80 : 's'))
+            turn(0, 1);
+        else if (key == (arrow ? 75 : 'a'))
+            turn(-1, 0);
+        else if (key == (arrow ? 77 : 'd'))
+            turn(1, 0);
+        else if (!arrow && (key == 'q' || key == 27))
+            Exit();
     }
     if (nextDx != -dx || nextDy != -dy) {  // can't reverse into yourself
         dx = nextDx;

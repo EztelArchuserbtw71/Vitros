@@ -16,14 +16,17 @@ void HelpCommand::Run(const Args& args) {
     std::vector<std::string> builtins, programs;
     for (const auto& [name, entry] : shell.Commands()) {
         if (entry.rootOnly && !user.IsRoot()) continue;
-        if (!entry.isPackage) builtins.push_back(name);
-        else if (PackageManager::Instance().IsInstalledFor(name, user)) programs.push_back(name);
+        if (!entry.isPackage)
+            builtins.push_back(name);
+        else if (PackageManager::Instance().IsInstalledFor(name, user))
+            programs.push_back(name);
     }
     std::sort(builtins.begin(), builtins.end());
     std::sort(programs.begin(), programs.end());
 
     auto print = [&](const std::vector<std::string>& names) {
-        for (const auto& n : names) std::cout << "  " << std::left << std::setw(10) << n << shell.Commands().at(n).usage << '\n';
+        for (const auto& n : names)
+            std::cout << "  " << std::left << std::setw(10) << n << shell.Commands().at(n).usage << '\n';
     };
     std::cout << "Built-in commands:\n";
     print(builtins);

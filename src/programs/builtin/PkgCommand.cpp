@@ -22,7 +22,8 @@ void PkgCommand::Run(const Args& args) {
     } else if (args[0] == "install") {
         ExpectArgs(args, 2, 2, usage);
         pm.Install(args[1], user);
-        std::cout << args[1] << " installed " << (user.IsRoot() ? "globally (all users)" : "for " + user.GetUserName() + " only") << ".\n";
+        std::cout << args[1] << " installed "
+                  << (user.IsRoot() ? "globally (all users)" : "for " + user.GetUserName() + " only") << ".\n";
     } else if (args[0] == "remove") {
         ExpectArgs(args, 2, 2, usage);
         pm.Remove(args[1], user);

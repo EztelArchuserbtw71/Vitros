@@ -54,10 +54,18 @@ void Init() {
     SetConsoleCtrlHandler(CtrlHandler, TRUE);
 }
 
-void Clear() { std::cout << "\x1b[2J\x1b[3J\x1b[H" << std::flush; }
-void MoveCursor(int x, int y) { std::cout << "\x1b[" << (y + 1) << ';' << (x + 1) << 'H'; }
-void ClearToEnd() { std::cout << "\x1b[J" << std::flush; }
-void ShowCursor(bool visible) { std::cout << (visible ? "\x1b[?25h" : "\x1b[?25l") << std::flush; }
+void Clear() {
+    std::cout << "\x1b[2J\x1b[3J\x1b[H" << std::flush;
+}
+void MoveCursor(int x, int y) {
+    std::cout << "\x1b[" << (y + 1) << ';' << (x + 1) << 'H';
+}
+void ClearToEnd() {
+    std::cout << "\x1b[J" << std::flush;
+}
+void ShowCursor(bool visible) {
+    std::cout << (visible ? "\x1b[?25h" : "\x1b[?25l") << std::flush;
+}
 
 bool ReadLine(const std::string& prompt, std::string& out, std::size_t maxLen) {
     std::cout << prompt << std::flush;
@@ -101,10 +109,16 @@ std::string ReadNewPassword() {
     return first;
 }
 
-bool KeyPressed() { return _kbhit() != 0; }
-int GetKey() { return _getch(); }
+bool KeyPressed() {
+    return _kbhit() != 0;
+}
+int GetKey() {
+    return _getch();
+}
 void FlushKeys() {
     while (_kbhit()) _getch();
 }
-bool ConsumeInterrupt() { return g_interrupt.exchange(false); }
+bool ConsumeInterrupt() {
+    return g_interrupt.exchange(false);
+}
 }  // namespace Console

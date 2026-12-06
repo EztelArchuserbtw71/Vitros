@@ -49,7 +49,9 @@ void FileSystem::Init(const fs::path& rootDir) {
     cwd = root;
 }
 
-bool FileSystem::IsInside(const fs::path& p) const { return IsWithin(p, root); }
+bool FileSystem::IsInside(const fs::path& p) const {
+    return IsWithin(p, root);
+}
 
 fs::path FileSystem::Resolve(const std::string& input) const {
     if (input.size() > kMaxPathInput) throw FileSystemException("path too long");
@@ -89,9 +91,12 @@ void FileSystem::CheckAccess(const fs::path& p, bool write) const {
 
     auto parts = LowerParts(p.lexically_relative(root));
     bool ok = false;
-    if (parts.empty()) ok = !write;                                     // "/"
-    else if (parts[0] == "public") ok = !write;                         // shared, read-only
-    else if (parts[0] == "home") ok = parts.size() == 1 ? !write : parts[1] == user.GetUserName();
+    if (parts.empty())
+        ok = !write;  // "/"
+    else if (parts[0] == "public")
+        ok = !write;  // shared, read-only
+    else if (parts[0] == "home")
+        ok = parts.size() == 1 ? !write : parts[1] == user.GetUserName();
     // everything else (e.g. /system with the password hashes) is root-only
     if (!ok) throw PermissionDeniedException("permission denied: " + ToVirtual(p));
 }
@@ -222,8 +227,10 @@ void FileSystem::Remove(const std::string& input, bool recursive) {
     if (!fs::exists(p)) throw FileSystemException("no such file or directory: " + input);
     GuardProtected(p);
     if (fs::is_directory(p) && !recursive) throw FileSystemException("is a directory (use rm -r): " + input);
-    if (recursive) fs::remove_all(p);
-    else fs::remove(p);
+    if (recursive)
+        fs::remove_all(p);
+    else
+        fs::remove(p);
     FixCwd();
 }
 

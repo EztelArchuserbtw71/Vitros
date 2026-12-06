@@ -14,8 +14,10 @@ namespace {
 // Builds the right subclass: this is where inheritance pays off.
 std::unique_ptr<User> MakeUser(bool root, const std::string& name, const std::string& passHash, int id) {
     std::unique_ptr<User> user;
-    if (root) user = std::make_unique<RootUser>();
-    else user = std::make_unique<User>();
+    if (root)
+        user = std::make_unique<RootUser>();
+    else
+        user = std::make_unique<User>();
     user->SetUserName(name);
     user->SetPass(passHash);
     user->SetUserID(id);
@@ -50,7 +52,8 @@ void UserManager::Load(const std::filesystem::path& path) {
     std::string line;
     while (std::getline(in, line)) {
         auto f = Split(line, '|');
-        if (f.size() != 5 || !IsValidUserName(f[0]) || f[0] != ToLower(f[0]) || Exists(f[0])) continue;  // skip corrupt lines
+        if (f.size() != 5 || !IsValidUserName(f[0]) || f[0] != ToLower(f[0]) || Exists(f[0]))
+            continue;  // skip corrupt lines
         try {
             users.push_back(MakeUser(f[2] == "1", f[0], f[4], std::stoi(f[1])));
         } catch (const std::exception&) {
@@ -62,8 +65,8 @@ void UserManager::Load(const std::filesystem::path& path) {
 void UserManager::Save() const {
     std::ostringstream out;
     for (const auto& u : users)
-        out << u->GetUserName() << '|' << u->GetUserID() << '|' << (u->IsRoot() ? 1 : 0) << '|'
-            << u->GetHomeDir() << '|' << u->GetPass() << '\n';
+        out << u->GetUserName() << '|' << u->GetUserID() << '|' << (u->IsRoot() ? 1 : 0) << '|' << u->GetHomeDir()
+            << '|' << u->GetPass() << '\n';
     FileSystem::WriteAtomic(file, out.str());
 }
 

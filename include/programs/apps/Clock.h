@@ -11,6 +11,6 @@ protected:
     void OnStart(const Args& args) override;
 
 private:
-    bool useOffset = false;     // false = host local time
-    double offsetHours = 0.0;   // UTC offset when useOffset is true
+    bool useOffset = false;    // false = host local time
+    double offsetHours = 0.0;  // UTC offset when useOffset is true
 };

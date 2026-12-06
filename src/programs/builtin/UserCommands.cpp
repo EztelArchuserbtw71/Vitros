@@ -26,7 +26,8 @@ void UserdelCommand::Run(const Args& args) {
     sys.RequireRoot();
     ExpectArgs(args, 1, 1, "userdel <name>");
     std::string name = ToLower(args[0]);
-    if (name == sys.CurrentUser().GetUserName()) throw PermissionDeniedException("permission denied: you cannot delete yourself");
+    if (name == sys.CurrentUser().GetUserName())
+        throw PermissionDeniedException("permission denied: you cannot delete yourself");
     UserManager::Instance().DeleteUser(name);
     PackageManager::Instance().RemoveOwner(name);
     std::cout << "User " << name << " deleted.\n";
@@ -42,7 +43,8 @@ void PasswdCommand::Run(const Args& args) {
         UserManager::Instance().Get(target);  // throws if missing
     } else {
         std::string current;
-        if (!Console::ReadPassword("Current password: ", current) || !UserManager::Instance().Authenticate(self, current))
+        if (!Console::ReadPassword("Current password: ", current) ||
+            !UserManager::Instance().Authenticate(self, current))
             throw AuthenticationException("Not Authorized");
     }
     UserManager::Instance().SetPassword(target, Console::ReadNewPassword());
@@ -71,11 +73,13 @@ void ElevateCommand::Run(const Args& args) {
 
 void UsersCommand::Run(const Args& args) {
     ExpectArgs(args, 0, 0, "users");
-    std::cout << std::left << std::setw(34) << "NAME" << std::setw(8) << "UID" << "ROLE\n";
+    std::cout << std::left << std::setw(34) << "NAME" << std::setw(8) << "UID"
+              << "ROLE\n";
     for (const User* u : UserManager::Instance().All()) {
         std::cout << std::setw(34) << u->GetUserName() << std::setw(8) << u->GetUserID() << u->Role();  // virtual call
         // dynamic_cast shows the real runtime type behind the User* pointer.
-        if (auto root = dynamic_cast<const RootUser*>(u); root && root->IsPasswordProtected()) std::cout << " (password protected)";
+        if (auto root = dynamic_cast<const RootUser*>(u); root && root->IsPasswordProtected())
+            std::cout << " (password protected)";
         std::cout << '\n';
     }
 }
