@@ -17,7 +17,7 @@ void Clock::OnStart(const Args& args) {
         } catch (const std::exception&) {
             used = 0;
         }
-        if (used != args[1].size() || offsetHours < -12 || offsetHours > 14)
+        if (used != args[1].size() || !(offsetHours >= -12 && offsetHours <= 14))  // positive test also rejects nan
             throw InvalidCommandException("timezone offset must be a number between -12 and +14");
         useOffset = true;
     }

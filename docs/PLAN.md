@@ -38,16 +38,18 @@
 - **Commands are grouped into 5 builtin files** (`ShellCommands`, `FileCommands`, `UserCommands`, `NetCommands`, `PkgCommand`) instead of one file per command. Each command is still its own class. This avoids about 40 near-empty files.
 - **Virtual paths:** `/` is `virtos_root`, `~` is your home. Leading `/` or `\` always means VIRTOS root, never the host drive. Any `:` in a path is rejected, so `C:\...` and `file:stream` are blocked.
 - **Permissions:** a normal user can read and write their own home, and can only read `/`, `/home` (to list it) and `/public`. `/system` and other homes are root-only. Root can access everything.
-- **Protected paths:** `/`, top-level folders (`/system`, `/home`, `/public`) and home folders cannot be removed or moved, even by root. `userdel` removes a home folder.
-- **Usernames** are stored lowercase (login is case-insensitive). The rules are 3 to 32 characters: letters, digits or `_`.
-- **Passwords** must be at least 4 characters. Stored as `salt$sha256(salt+password)`, with a 16-byte random salt.
+- **Protected paths:** `/`, top-level folders (`/system`, `/home`, `/public`) and home folders cannot be removed or moved, even by root. `userdel` removes a home folder. You also can't remove or move the folder you are in (like Unix refusing `rm -r .`), and an empty path (`""`) is an error.
+- **Usernames** are stored lowercase (login is case-insensitive). The rules are 3 to 32 characters: letters, digits or `_`. Windows device names (`con`, `nul`, `com1`, ...) are not allowed, because they can't be folder names.
+- **The built-in `root` account** can't be deleted (and there is no demote command), so a root account always exists.
+- **Passwords** must be at least 4 characters and are shown as `*` while typed (Backspace works). Stored as `salt$sha256(salt+password)`, with a 16-byte random salt.
 - **Lockout:** every 3rd failed login waits 5 seconds.
 - **su:** root switches without a password. Other users must enter the target's password. `logout` after `su` goes back to the login screen; sessions are not stacked.
 - **login** is an alias for `logout`, and `exit` is an alias for `shutdown`. Any user may shut down.
 - **pkg catalog:** `pkg`, `edit`, `clock`, `status`, `snake`. `download` and the file and user commands are built-ins, not packages.
-- **Ctrl+C** never kills VIRTOS. In `clock`, `status` and `snake` it quits the app. At a line prompt it cancels the line.
+- **Ctrl+C** never kills VIRTOS. In `clock`, `status` and `snake` it quits the app. At a line prompt it cancels the line (shows `^C`; the line is dropped when you press Enter). At a password prompt it cancels the entry. VIRTOS re-enables Ctrl+C at startup in case the launcher disabled it.
 - **Editor:** plain text appends a line. `:a <text>` also appends, `:e <n>` asks for new text, `:d <n>` deletes, `:w` saves atomically, `:q` warns once if there are unsaved changes.
 - **Limits:** input lines are at most 1024 characters, paths 512, URLs 2048, 64 arguments, `cat`/`edit` files 1 MB, and the editor 10,000 lines.
+- **Links and junctions are refused.** Any path that goes through a symlink or junction inside the sandbox is denied. `cp`, `rm -r` and `userdel` also refuse any folder tree that contains one. MinGW's `std::filesystem` doesn't treat junctions as links, so without this check `rm -r` would delete files outside the sandbox (found in Phase 4 testing; the self-test now covers it).
 - Skipped optional items: `history`, `tree`, `system/config`.
 
 ## Phases
@@ -65,5 +67,5 @@
 ## Verification status
 - MinGW-w64 g++ (MSYS2 ucrt64), `-Wall -Wextra -Wpedantic`: builds with zero warnings, and `virtos_selftest` passes.
 - Scripted end-to-end sessions passed: first boot, login, "Not Authorized" plus the delay, the permission matrix, traversal blocking, global vs. local pkg, the editor, an HTTPS download, `su`, and `userdel` self-protection.
-- `status`, `clock` and `snake` were checked for rendering only. Keyboard play and Ctrl+C still need a human at a real console.
+- Interactive behavior was tested in a real console window with a key-injection test driver. That covered password stars and Backspace, snake arrow keys, "any key" exits, and Ctrl+C in the shell, the editor, snake, clock and passwd.
 - MSVC 2022 (Windows SDK 10.0.22621), `/W4 /permissive-`: builds with zero warnings, `virtos_selftest` passes, and the same scripted session gives the same results as MinGW.

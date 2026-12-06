@@ -28,11 +28,12 @@ bool FirstLaunch() {
     std::cout << "First launch detected. Create the password for the 'root' account.\n";
     for (;;) {
         try {
-            UserManager::Instance().CreateUser("root", Console::ReadNewPassword(), true);
+            std::string password;
+            if (!Console::ReadNewPassword(password)) return false;
+            UserManager::Instance().CreateUser("root", password, true);
             std::cout << "Root account created.\n\n";
             return true;
         } catch (const VirtosException& e) {
-            if (std::string(e.what()) == "input ended") return false;
             std::cout << e.what() << ". Try again.\n";
         }
     }

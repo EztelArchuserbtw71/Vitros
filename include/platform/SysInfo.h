@@ -14,4 +14,8 @@ struct Memory {
     unsigned long long availableMB = 0;
 };
 Memory MemoryInfo();
+
+// True for symlinks and junctions. Needed because MinGW's std::filesystem does not see
+// junctions as links and would follow them during remove_all/copy.
+bool IsLinkOrJunction(const std::filesystem::path& p);
 }  // namespace SysInfo

@@ -32,7 +32,7 @@ VIRTOS keeps its data in a `virtos_root/` folder next to the executable. Delete 
 
 ## First run
 1. VIRTOS prints its banner and creates `virtos_root/{system,home,public}`.
-2. No accounts exist yet, so it asks for the **root** password (twice; typing is hidden).
+2. No accounts exist yet, so it asks for the **root** password (twice; each key shows as `*`).
 3. The login prompt appears. Log in as `root`.
 4. Only `pkg` is installed. Try `pkg list`, then `pkg install snake`.
 
@@ -81,7 +81,7 @@ Anything that resolves outside `virtos_root/` (`..\..\..`, `C:\Windows`, links) 
 
 ## Security notes
 - Passwords are stored as `salt$SHA-256(salt + password)`. The salt and hash come from Windows CNG (`BCryptGenRandom`, `BCryptHash`), and hashes are compared in constant time.
-- Password input is masked (`SetConsoleMode` without echo).
+- Password input is masked: each key shows as `*` (read key by key with `_getch`), so the password never appears on screen.
 - Every 3rd failed login waits 5 seconds. An unknown username takes as long to reject as a wrong password.
 - Every path is canonicalized (`weakly_canonical`) and checked against the sandbox. Windows device names (`CON`, `NUL`, ...) are rejected.
 - Usernames are restricted to 3 to 32 characters (`[A-Za-z0-9_]`), so they can't inject paths into `home/<name>`.

@@ -37,8 +37,9 @@ void CatCommand::Run(const Args& args) {
 }
 
 void CpCommand::Run(const Args& args) {
-    ExpectArgs(args, 2, 2, "cp <source> <destination>");
-    FileSystem::Instance().Copy(args[0], args[1]);
+    std::size_t first = !args.empty() && args[0] == "-r" ? 1 : 0;  // folders are always copied recursively
+    ExpectArgs(args, first + 2, first + 2, "cp [-r] <source> <destination>");
+    FileSystem::Instance().Copy(args[first], args[first + 1]);
 }
 
 void MvCommand::Run(const Args& args) {

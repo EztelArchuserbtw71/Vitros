@@ -38,7 +38,7 @@ Shell::Shell() {
     Add<MkdirCommand>("mkdir", "mkdir <dir>");
     Add<TouchCommand>("touch", "touch <file>  create or update a file");
     Add<CatCommand>("cat", "cat <file>  print a file");
-    Add<CpCommand>("cp", "cp <src> <dst>");
+    Add<CpCommand>("cp", "cp [-r] <src> <dst>");
     Add<MvCommand>("mv", "mv <src> <dst>");
     Add<RmCommand>("rm", "rm [-r] <path>");
 

@@ -25,24 +25,6 @@ bool StdinIsConsole() {
     return GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), &mode) != 0;
 }
 
-// Restores the console input mode even if reading throws.
-class EchoOff {
-public:
-    EchoOff() : handle(GetStdHandle(STD_INPUT_HANDLE)) {
-        active = GetConsoleMode(handle, &saved) != 0;
-        if (active) SetConsoleMode(handle, saved & ~static_cast<DWORD>(ENABLE_ECHO_INPUT));
-    }
-    ~EchoOff() {
-        if (active) SetConsoleMode(handle, saved);
-    }
-    EchoOff(const EchoOff&) = delete;
-    EchoOff& operator=(const EchoOff&) = delete;
-
-private:
-    HANDLE handle;
-    DWORD saved = 0;
-    bool active = false;
-};
 }  // namespace
 
 namespace Console {
@@ -51,6 +33,7 @@ void Init() {
     DWORD mode = 0;
     if (GetConsoleMode(out, &mode)) SetConsoleMode(out, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
     SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCtrlHandler(nullptr, FALSE);  // undo "ignore Ctrl+C" inherited from some launchers/IDEs
     SetConsoleCtrlHandler(CtrlHandler, TRUE);
 }
 
@@ -70,9 +53,10 @@ void ShowCursor(bool visible) {
 bool ReadLine(const std::string& prompt, std::string& out, std::size_t maxLen) {
     std::cout << prompt << std::flush;
     out.clear();
+    g_interrupt = false;  // only a Ctrl+C pressed during this read should cancel it
+    static int consecutiveFailures = 0;
     if (!std::getline(std::cin, out)) {
         // On a real console a failed read is Ctrl+C (or Ctrl+Z): cancel the line, keep running.
-        static int consecutiveFailures = 0;
         if (StdinIsConsole() && ++consecutiveFailures < 100) {
             std::cin.clear();
             g_interrupt = false;
@@ -81,6 +65,12 @@ bool ReadLine(const std::string& prompt, std::string& out, std::size_t maxLen) {
             return true;
         }
         return false;  // piped input ran out
+    }
+    consecutiveFailures = 0;
+    // Ctrl+C while typing: either the handler fired or the console put a raw ^C (code 3) in the line.
+    if (g_interrupt.exchange(false) || out.find('\x03') != std::string::npos) {
+        out.clear();
+        return true;
     }
     if (!out.empty() && out.back() == '\r') out.pop_back();
     if (out.size() > maxLen) {
@@ -91,29 +81,62 @@ bool ReadLine(const std::string& prompt, std::string& out, std::size_t maxLen) {
 }
 
 bool ReadPassword(const std::string& prompt, std::string& out, std::size_t maxLen) {
-    bool ok;
-    {
-        EchoOff guard;
-        ok = ReadLine(prompt, out, maxLen);
+    if (!StdinIsConsole()) return ReadLine(prompt, out, maxLen);  // piped input: nothing to mask
+
+    // Read key by key so we can print '*' per character instead of the character itself.
+    std::cout << prompt << std::flush;
+    out.clear();
+    bool tooLong = false;
+    for (;;) {
+        int c = _getch();
+        if (c == '\r' || c == '\n') break;
+        if (c == 3) {  // Ctrl+C (arrives as a key here): cancel the whole entry
+            out.clear();
+            std::cout << "^C\n";
+            return true;
+        }
+        if (c == 0 || c == 224) {  // arrow/function keys send a second code: skip both
+            _getch();
+            continue;
+        }
+        if (c == '\b') {
+            if (!out.empty()) {
+                out.pop_back();
+                std::cout << "\b \b" << std::flush;  // step back, blank the star, step back
+            }
+            continue;
+        }
+        if (c < 32) continue;  // other control keys
+        if (out.size() >= maxLen) {
+            tooLong = true;
+            continue;
+        }
+        out += static_cast<char>(c);
+        std::cout << '*' << std::flush;
     }
-    if (StdinIsConsole()) std::cout << '\n';  // the Enter key was not echoed
-    return ok;
+    std::cout << '\n';
+    if (tooLong) {
+        out.clear();
+        throw VirtosException("input too long (max " + std::to_string(maxLen) + " characters)");
+    }
+    return true;
 }
 
-std::string ReadNewPassword() {
-    std::string first, second;
-    if (!ReadPassword("New password: ", first) || !ReadPassword("Retype password: ", second))
-        throw VirtosException("input ended");
-    if (first != second) throw VirtosException("passwords do not match");
-    if (first.size() < 4) throw VirtosException("password must be at least 4 characters");
-    return first;
+bool ReadNewPassword(std::string& out) {
+    std::string second;
+    if (!ReadPassword("New password: ", out) || !ReadPassword("Retype password: ", second)) return false;
+    if (out != second) throw VirtosException("passwords do not match");
+    if (out.size() < 4) throw VirtosException("password must be at least 4 characters");
+    return true;
 }
 
 bool KeyPressed() {
     return _kbhit() != 0;
 }
 int GetKey() {
-    return _getch();
+    int c = _getch();
+    if (c == 3) g_interrupt = true;  // _getch reads raw, so Ctrl+C comes in as key 3, not a signal
+    return c;
 }
 void FlushKeys() {
     while (_kbhit()) _getch();

@@ -40,7 +40,7 @@ UserManager& UserManager::Instance() {
 }
 
 bool UserManager::IsValidUserName(const std::string& name) {
-    if (name.size() < 3 || name.size() > 32) return false;
+    if (name.size() < 3 || name.size() > 32 || IsReservedDeviceName(name)) return false;
     return std::all_of(name.begin(), name.end(), [](unsigned char c) { return std::isalnum(c) || c == '_'; });
 }
 
@@ -96,7 +96,8 @@ std::vector<const User*> UserManager::All() const {
 void UserManager::CreateUser(const std::string& rawName, const std::string& password, bool root) {
     std::string name = ToLower(rawName);
     if (!IsValidUserName(name))
-        throw InvalidCommandException("invalid username (3-32 chars: letters, digits, underscore)");
+        throw InvalidCommandException(
+            "invalid username: use 3-32 letters, digits or _ (and not a device name like con or nul)");
     if (Exists(name)) throw InvalidCommandException("user already exists: " + name);
 
     int uid = 0;  // the first account (root) gets uid 0, everyone else 1000+
@@ -104,17 +105,21 @@ void UserManager::CreateUser(const std::string& rawName, const std::string& pass
         uid = 1000;
         for (const auto& u : users) uid = std::max(uid, u->GetUserID() + 1);
     }
-    users.push_back(MakeUser(root, name, Crypto::HashPassword(password), uid));
+    // Create the folder first, so a failure here leaves no half-made account behind.
     std::filesystem::create_directories(FileSystem::Instance().HomeOf(name));
+    users.push_back(MakeUser(root, name, Crypto::HashPassword(password), uid));
     Save();
 }
 
 void UserManager::DeleteUser(const std::string& name) {
     auto it = Find(name);
     if (it == users.end()) throw AuthenticationException("no such user: " + name);
-    if ((*it)->IsRoot() && std::count_if(users.begin(), users.end(), [](const auto& u) { return u->IsRoot(); }) == 1)
-        throw PermissionDeniedException("cannot delete the last root account");
-    std::filesystem::remove_all(FileSystem::Instance().HomeOf((*it)->GetUserName()));
+    // The built-in root can never be deleted (or demoted), so the system always keeps at least one root.
+    if ((*it)->GetUserName() == "root")
+        throw PermissionDeniedException("permission denied: the built-in root account cannot be deleted");
+    auto home = FileSystem::Instance().HomeOf((*it)->GetUserName());
+    if (std::filesystem::exists(home)) FileSystem::Instance().RejectLinks(home);
+    std::filesystem::remove_all(home);
     users.erase(it);
     Save();
 }

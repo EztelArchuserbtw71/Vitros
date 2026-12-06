@@ -1,6 +1,8 @@
 // Quick self-checks for the logic that is easy to get wrong: crypto, tokenizer, username rules, sandbox.
 // Build target: virtos_selftest (run with ctest or directly).
+#include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 
 #include "core/Exceptions.h"
@@ -48,6 +50,9 @@ int main() {
     CHECK(!UserManager::IsValidUserName("ab"));
     CHECK(!UserManager::IsValidUserName("..\\evil"));
     CHECK(!UserManager::IsValidUserName(std::string(33, 'a')));
+    CHECK(!UserManager::IsValidUserName("con") && !UserManager::IsValidUserName("NUL") &&
+          !UserManager::IsValidUserName("com1"));
+    CHECK(UserManager::IsValidUserName("console"));
 
     fs::path root = fs::temp_directory_path() / "virtos_selftest_root";
     fs::remove_all(root);
@@ -57,12 +62,30 @@ int main() {
     CHECK(vfs.ToVirtual(vfs.Resolve("/home/bob")) == "/home/bob");
     CHECK(vfs.ToVirtual(vfs.Resolve("home\\bob\\..\\bob\\new.txt")) == "/home/bob/new.txt");
     CHECK(vfs.ToVirtual(vfs.Resolve("/")) == "/");
+    CHECK(Throws<FileSystemException>([&] { vfs.Resolve(""); }));
     CHECK(Throws<PermissionDeniedException>([&] { vfs.Resolve("..\\..\\.."); }));
     CHECK(Throws<PermissionDeniedException>([&] { vfs.Resolve("/../.."); }));
     CHECK(Throws<PermissionDeniedException>([&] { vfs.Resolve("C:\\Windows"); }));
     CHECK(vfs.ToVirtual(vfs.Resolve("\\\\server\\share")) == "/server/share");  // leading slashes = VIRTOS root
     CHECK(Throws<PermissionDeniedException>([&] { vfs.Resolve("home/nope/../../../x"); }));
     CHECK(Throws<FileSystemException>([&] { vfs.Resolve("home/bob/con.txt"); }));
+
+    // A junction inside the sandbox pointing outside must never be followed by rm -r / cp.
+    fs::path canary = fs::temp_directory_path() / "virtos_selftest_canary";
+    fs::create_directories(canary);
+    std::ofstream(canary / "precious.txt") << "alive";
+    fs::path link = root / "home" / "bob" / "trap" / "link";
+    fs::create_directories(link.parent_path());
+    std::string cmd = "mklink /J \"" + link.string() + "\" \"" + canary.string() + "\" >nul";
+    CHECK(std::system(cmd.c_str()) == 0);
+    CHECK(Throws<PermissionDeniedException>([&] { vfs.RejectLinks(root / "home" / "bob"); }));
+    CHECK(Throws<PermissionDeniedException>([&] { vfs.RejectLinks(link); }));
+    CHECK(Throws<PermissionDeniedException>([&] { vfs.Resolve("/home/bob/trap/link"); }));
+    CHECK(Throws<PermissionDeniedException>([&] { vfs.Resolve("/home/bob/trap/link/precious.txt"); }));
+    CHECK(vfs.ToVirtual(vfs.Resolve("/home/bob/trap")) == "/home/bob/trap");
+    fs::remove(link);  // removes only the junction itself
+    CHECK(fs::exists(canary / "precious.txt"));
+    fs::remove_all(canary);
     fs::remove_all(root);
 
     std::cout << (failures ? "selftest FAILED\n" : "selftest passed\n");

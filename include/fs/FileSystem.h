@@ -38,6 +38,9 @@ public:
     void Move(const std::string& from, const std::string& to);
     void Remove(const std::string& input, bool recursive);
 
+    // Throws if p is, or contains, a symlink/junction (they could point outside the sandbox).
+    void RejectLinks(const std::filesystem::path& p) const;
+
     // Write to a temp file then rename, so a crash never leaves a half-written file.
     static void WriteAtomic(const std::filesystem::path& file, const std::string& content);
 

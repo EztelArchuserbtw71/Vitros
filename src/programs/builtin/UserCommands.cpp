@@ -15,9 +15,12 @@ void UseraddCommand::Run(const Args& args) {
     System::Instance().RequireRoot();
     ExpectArgs(args, 1, 1, "useradd <name>");
     if (!UserManager::IsValidUserName(args[0]))
-        throw InvalidCommandException("invalid username (3-32 chars: letters, digits, underscore)");
+        throw InvalidCommandException(
+            "invalid username: use 3-32 letters, digits or _ (and not a device name like con or nul)");
     if (UserManager::Instance().Exists(args[0])) throw InvalidCommandException("user already exists: " + args[0]);
-    UserManager::Instance().CreateUser(args[0], Console::ReadNewPassword(), false);
+    std::string password;
+    if (!Console::ReadNewPassword(password)) throw VirtosException("cancelled");
+    UserManager::Instance().CreateUser(args[0], password, false);
     std::cout << "User " << ToLower(args[0]) << " created.\n";
 }
 
@@ -47,7 +50,9 @@ void PasswdCommand::Run(const Args& args) {
             !UserManager::Instance().Authenticate(self, current))
             throw AuthenticationException("Not Authorized");
     }
-    UserManager::Instance().SetPassword(target, Console::ReadNewPassword());
+    std::string password;
+    if (!Console::ReadNewPassword(password)) throw VirtosException("cancelled");
+    UserManager::Instance().SetPassword(target, password);
     std::cout << "Password updated for " << target << ".\n";
 }
 

@@ -9,6 +9,7 @@
 #include "core/Exceptions.h"
 #include "core/StringUtil.h"
 #include "core/System.h"
+#include "platform/SysInfo.h"
 #include "users/User.h"
 
 namespace fs = std::filesystem;
@@ -21,14 +22,6 @@ constexpr std::uintmax_t kMaxReadBytes = 1024 * 1024;
 bool IsWithin(const fs::path& p, const fs::path& base) {
     fs::path rel = p.lexically_relative(base);
     return !rel.empty() && *rel.begin() != "..";
-}
-
-// Windows device names like CON or NUL.txt would talk to hardware instead of a file.
-bool IsReservedName(const fs::path& part) {
-    std::string stem = ToLower(part.stem().u8string());
-    if (stem == "con" || stem == "prn" || stem == "aux" || stem == "nul") return true;
-    return stem.size() == 4 && (stem.rfind("com", 0) == 0 || stem.rfind("lpt", 0) == 0) &&
-           std::isdigit(static_cast<unsigned char>(stem[3]));
 }
 
 std::vector<std::string> LowerParts(const fs::path& rel) {
@@ -54,6 +47,7 @@ bool FileSystem::IsInside(const fs::path& p) const {
 }
 
 fs::path FileSystem::Resolve(const std::string& input) const {
+    if (input.empty()) throw FileSystemException("empty path");
     if (input.size() > kMaxPathInput) throw FileSystemException("path too long");
     for (unsigned char c : input) {
         if (c == ':') throw PermissionDeniedException("permission denied: host paths are not allowed");
@@ -76,12 +70,17 @@ fs::path FileSystem::Resolve(const std::string& input) const {
     if (rel.has_root_name() || rel.has_root_directory())
         throw PermissionDeniedException("permission denied: host paths are not allowed");
     for (const auto& part : rel)
-        if (IsReservedName(part)) throw FileSystemException("reserved device name: " + part.u8string());
+        if (IsReservedDeviceName(part.stem().u8string()))
+            throw FileSystemException("reserved device name: " + part.u8string());
 
     // weakly_canonical resolves "..", "." and links, so traversal tricks show up as "outside root".
     fs::path full = fs::weakly_canonical(base / rel);
     if (!full.has_filename() && full.has_relative_path()) full = full.parent_path();  // drop trailing slash
     if (!IsInside(full)) throw PermissionDeniedException("permission denied: path is outside the VIRTOS sandbox");
+    // MinGW's weakly_canonical does not resolve junctions, so check each component ourselves.
+    for (fs::path q = full; q != root && q.has_relative_path(); q = q.parent_path())
+        if (SysInfo::IsLinkOrJunction(q))
+            throw PermissionDeniedException("permission denied: " + ToVirtual(q) + " is a link or junction");
     return full;
 }
 
@@ -175,6 +174,7 @@ void FileSystem::Touch(const std::string& input) {
 
 std::string FileSystem::ReadText(const std::string& input) const {
     fs::path p = ResolveRead(input);
+    if (!fs::exists(p)) throw FileSystemException("no such file: " + input);
     if (!fs::is_regular_file(p)) throw FileSystemException("not a file: " + input);
     if (fs::file_size(p) > kMaxReadBytes) throw FileSystemException("file too large (max 1 MB)");
     std::ifstream f(p, std::ios::binary);
@@ -187,11 +187,24 @@ void FileSystem::WriteText(const std::string& input, const std::string& content)
     WriteAtomic(p, content);
 }
 
+void FileSystem::RejectLinks(const fs::path& p) const {
+    auto refuse = [&](const fs::path& link) {
+        throw PermissionDeniedException("permission denied: " + ToVirtual(link) + " is a link or junction");
+    };
+    if (SysInfo::IsLinkOrJunction(p)) refuse(p);
+    if (!fs::is_directory(p)) return;
+    // We throw on seeing a link, before the iterator could step inside it.
+    for (const auto& entry : fs::recursive_directory_iterator(p))
+        if (SysInfo::IsLinkOrJunction(entry.path())) refuse(entry.path());
+}
+
 // Root, top-level folders and home folders can only go away through userdel.
 void FileSystem::GuardProtected(const fs::path& p) const {
     auto parts = LowerParts(p.lexically_relative(root));
     if (parts.size() <= 1 || (parts[0] == "home" && parts.size() == 2))
         throw PermissionDeniedException("permission denied: " + ToVirtual(p) + " is a protected directory");
+    if (IsWithin(cwd, p))  // like Unix refusing "rm -r ."
+        throw FileSystemException("cannot remove or move the directory you are in (cd out of it first)");
 }
 
 fs::path FileSystem::Destination(const fs::path& src, const std::string& to) const {
@@ -208,6 +221,7 @@ void FileSystem::Copy(const std::string& from, const std::string& to) {
     if (!fs::exists(src)) throw FileSystemException("no such file or directory: " + from);
     fs::path dst = Destination(src, to);
     if (src == dst) throw FileSystemException("source and destination are the same");
+    RejectLinks(src);  // copying through a link would read files outside the sandbox
     if (fs::is_directory(src))
         fs::copy(src, dst, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
     else
@@ -227,10 +241,12 @@ void FileSystem::Remove(const std::string& input, bool recursive) {
     if (!fs::exists(p)) throw FileSystemException("no such file or directory: " + input);
     GuardProtected(p);
     if (fs::is_directory(p) && !recursive) throw FileSystemException("is a directory (use rm -r): " + input);
-    if (recursive)
+    if (recursive) {
+        RejectLinks(p);  // remove_all through a junction would delete files outside the sandbox
         fs::remove_all(p);
-    else
+    } else {
         fs::remove(p);
+    }
     FixCwd();
 }
 

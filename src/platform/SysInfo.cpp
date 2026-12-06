@@ -58,4 +58,9 @@ Memory MemoryInfo() {
     GlobalMemoryStatusEx(&status);
     return {status.ullTotalPhys / (1024 * 1024), status.ullAvailPhys / (1024 * 1024)};
 }
+
+bool IsLinkOrJunction(const std::filesystem::path& p) {
+    DWORD attrs = GetFileAttributesW(p.wstring().c_str());
+    return attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_REPARSE_POINT);
+}
 }  // namespace SysInfo

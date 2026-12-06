@@ -7,7 +7,7 @@ Run the demo in a real console window (Windows Terminal or cmd), not an IDE outp
 ```
 virtos.exe
 ```
-- Point out the banner and the "First launch detected" message. Set the root password (for example `toor`); the typing is hidden.
+- Point out the banner and the "First launch detected" message. Set the root password (for example `toor`); each key shows as `*`.
 - Log in as `root`. Point out the `#` prompt.
 - *Say:* "Boot runs `System::Instance().Boot()`, which is a singleton. The root account is a `RootUser`, which derives from `User`."
 
